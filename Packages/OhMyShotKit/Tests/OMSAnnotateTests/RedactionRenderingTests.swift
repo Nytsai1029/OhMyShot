@@ -69,6 +69,21 @@ struct RedactionRenderingTests {
         #expect(Redactor.blockSize(for: CGRect(x: 0, y: 0, width: 785, height: 243), scale: 2) > 100)
     }
 
+    @Test func aWiderSelectionAtTheSameHeightKeepsTheSameBlocks() {
+        for strength in Redaction.Strength.allCases.map(\.rawValue) {
+            let narrow = Redactor.blockSize(for: CGRect(x: 0, y: 0, width: 120, height: 40), scale: 2, strength: strength)
+            let wide = Redactor.blockSize(for: CGRect(x: 0, y: 0, width: 1600, height: 40), scale: 2, strength: strength)
+            #expect(wide == narrow)
+        }
+
+        let rect = CGRect(x: 0, y: 0, width: 1600, height: 40)
+        let low = Redactor.blockSize(for: rect, scale: 2, strength: Redaction.Strength.low.rawValue)
+        let medium = Redactor.blockSize(for: rect, scale: 2, strength: Redaction.Strength.medium.rawValue)
+        let high = Redactor.blockSize(for: rect, scale: 2, strength: Redaction.Strength.high.rawValue)
+        #expect(low < medium)
+        #expect(medium < high)
+    }
+
     private func box(_ rect: CGRect, color: RGBA) -> Annotation {
         Annotation(shape: .rectangle(Box(rect: rect, filled: true)), style: Style(color: color, shadow: false))
     }

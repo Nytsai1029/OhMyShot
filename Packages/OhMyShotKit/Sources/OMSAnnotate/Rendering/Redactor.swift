@@ -276,10 +276,10 @@ nonisolated enum Redactor {
         }
     }
 
-    /// The side of a pixelation block: never under 12 px at medium strength (6 px at low), larger for large areas
-    /// and scaled by `strength` (Low 0.5, Medium 1.0, High 1.6).
+    /// The side of a pixelation block: never under 12 px at medium strength (6 px at low), larger with the
+    /// selection's shorter side and scaled by `strength` (Low 0.5, Medium 1.0, High 1.6).
     static func blockSize(for rect: CGRect, scale: CGFloat, strength: Double = 1.0) -> Int {
-        let base = max(12, Int(max(lineRadius(for: rect, scale: scale), max(rect.width, rect.height) / 28).rounded()))
+        let base = max(12, Int(lineRadius(for: rect, scale: scale).rounded()))
         let factor = max(strength, 0.25)
         let scaled = Int((Double(base) * factor).rounded())
         return max(strength >= 1.0 ? 12 : 6, scaled)
