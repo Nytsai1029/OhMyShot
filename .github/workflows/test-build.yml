@@ -1,0 +1,54 @@
+# Builds the app on GitHub's Xcode 27 image and uploads it as an artifact, so a change can be tried without a local
+# Xcode. This workflow is for this fork's testing only and is not part of the pull request.
+name: Test Build
+
+on:
+  push:
+    branches: [test-build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/xcode
+        id: xcode
+        with:
+          xcode: '27.2'
+
+      - name: Run the sizing unit tests
+        # Vision's text recognition is unreliable on virtualized runners (Docs/release.md), so only the pure
+        # sizing tests run here; they are the ones this branch changes.
+        run: swift test --package-path Packages/OhMyShotKit --filter 'aWiderSelectionAtTheSameHeightKeepsTheSameBlocks|aUISizedSelectionKeepsSmallBlocksButAHeadingGetsLargerOnes'
+
+      - name: Build as a release does
+        id: build
+        run: Scripts/release.sh --build-only
+
+      - name: Summarize the build
+        if: always() && steps.build.outcome != 'skipped'
+        run: Scripts/build-summary.sh build/release/build-only/build.log | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # ditto keeps the bundle's symlinks and metadata intact through the zip, which a plain zip does not.
+      - name: Zip the app
+        run: ditto -c -k --sequesterRsrc --keepParent build/Build/Products/Release/OhMyShot.app OhMyShot-test.zip
+
+      - name: Upload the app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OhMyShot-test-build
+          path: OhMyShot-test.zip
+          overwrite: true
